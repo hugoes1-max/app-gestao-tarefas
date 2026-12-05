@@ -9,6 +9,42 @@
 
 [[redirects]]
   from = "/mcp"
-  to = "/.netlify/functions/mcp"
+  to = "/.netlify/functions/mcp-oauth"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource"
+  to = "/.netlify/functions/oauth?r=prm"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/mcp"
+  to = "/.netlify/functions/oauth?r=prm"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "/.netlify/functions/oauth?r=asm"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/register"
+  to = "/.netlify/functions/oauth?r=register"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/authorize"
+  to = "/.netlify/functions/oauth?r=authorize"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/token"
+  to = "/.netlify/functions/oauth?r=token"
   status = 200
   force = true
