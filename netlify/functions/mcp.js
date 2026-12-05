@@ -4,8 +4,9 @@
 // Usa as mesmas variáveis de ambiente do /api/add-task:
 //   TASKS_API_TOKEN, FIREBASE_SERVICE_ACCOUNT, OWNER_UID, OWNER_EMAIL
 //
-// Ferramentas: listar_tarefas, adicionar_tarefas, atualizar_tarefa, concluir_tarefa.
-// (Não há ferramenta de exclusão, de propósito.)
+// Ferramentas: listar_tarefas, adicionar_tarefas, atualizar_tarefa, concluir_tarefa, excluir_tarefa.
+// A exclusão é permanente e só roda com confirmar=true (o Claude deve mostrar o que vai apagar e
+// esperar o "pode apagar" do usuário antes de chamar).
 
 const crypto = require('crypto');
 const { buildTask, toValue } = require('./add-task');
@@ -135,6 +136,14 @@ async function patchTask(ctx, token, id, changes) {
   if (!res.ok) throw new Error('Falha ao gravar no Firestore: ' + (await res.text()));
 }
 
+async function deleteTask(ctx, token, id) {
+  const res = await fetch(`${ctx.root}/tasks/${id}?currentDocument.exists=true`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error('Falha ao excluir no Firestore: ' + (await res.text()));
+}
+
 // ---------- ferramentas ----------
 const recurrenceSchema = {
   type: 'object',
@@ -212,6 +221,20 @@ const TOOLS = [
       required: ['id'],
     },
     annotations: { idempotentHint: true },
+  },
+  {
+    name: 'excluir_tarefa',
+    description:
+      'Exclui PERMANENTEMENTE uma tarefa (e, se for recorrente, todas as ocorrências). Antes de chamar, liste ao usuário o nome e a data da tarefa que será apagada e espere a confirmação explícita dele. Só então chame com confirmar=true. Não há como desfazer.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'id da tarefa (de listar_tarefas)' },
+        confirmar: { type: 'boolean', description: 'Deve ser true, e só depois do "pode apagar" do usuário.' },
+      },
+      required: ['id', 'confirmar'],
+    },
+    annotations: { destructiveHint: true },
   },
 ];
 
@@ -330,6 +353,15 @@ async function callTool(name, args) {
     }
     await patchTask(ctx, token, task.id, { done, doneAt: done ? new Date().toISOString() : null });
     return { ok: true, id: task.id, concluida: done };
+  }
+
+  if (name === 'excluir_tarefa') {
+    if (args.confirmar !== true) throw new Error('Exclusão não confirmada: peça a confirmação do usuário e chame de novo com confirmar=true.');
+    const id = str(args.id);
+    const task = await fetchOwnTask(ctx, token, id); // valida o id e confere o dono
+    if (/^(goal_|seed_)/.test(id)) throw new Error('Este item é um registro interno do app (meta/categoria), não uma tarefa. Exclua pelo próprio app.');
+    await deleteTask(ctx, token, id);
+    return { ok: true, excluida: { id, name: task.name || '' } };
   }
 
   throw new Error('Ferramenta desconhecida: ' + name);
