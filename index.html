@@ -211,6 +211,7 @@
   .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1a1a1a;color:#fff;font-size:13px;padding:10px 20px;border-radius:30px;opacity:0;transition:all 0.3s ease;z-index:999;white-space:nowrap;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .hidden{display:none!important}
+  .btn-new-task{width:100%;padding:12px;margin-bottom:14px;border:none;border-radius:var(--radius-sm);background:var(--blue);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
 
   /* Modal planejamento */
   .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:100;display:flex;align-items:flex-end;justify-content:center}
@@ -328,7 +329,8 @@
 <div class="content">
   <!-- LISTA -->
   <div id="panel-lista" class="panel active">
-    <div class="input-block">
+    <button type="button" class="btn-new-task" id="btn-new-task" aria-expanded="false" aria-controls="task-form" onclick="toggleTaskForm()">+ Nova tarefa</button>
+    <div class="input-block hidden" id="task-form">
       <input type="text" id="task-input" placeholder="Nova tarefa ou compromisso...">
       <div class="field-row">
         <select id="task-prio">
@@ -840,6 +842,15 @@ function getExpandedTasks(){
 }
 window.getExpandedTasks=getExpandedTasks;
 
+
+function toggleTaskForm(){
+  const form=document.getElementById('task-form');
+  const btn=document.getElementById('btn-new-task');
+  const open=!form.classList.toggle('hidden');
+  btn.setAttribute('aria-expanded',open);
+  btn.textContent=open?'✕ Fechar cadastro':'+ Nova tarefa';
+  if(open)document.getElementById('task-input').focus();
+}
 
 async function addTask(){
   const inp=document.getElementById('task-input');
